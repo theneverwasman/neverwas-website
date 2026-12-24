@@ -157,6 +157,11 @@
   .track .t-dur{color:var(--muted2);font-size:.85rem;margin-left:auto;flex:none}
   .track .t-lyr{flex:none;border:1px solid var(--line);background:transparent;color:#ffb3ab;border-radius:999px;padding:.35rem .75rem;font:600 .8rem "Archivo",sans-serif;cursor:pointer;min-height:2.25rem}
   .modal-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1.1rem}
+  .lyric-back{border:1px solid var(--line);background:transparent;color:#ffb3ab;border-radius:999px;padding:.4rem .85rem;font:600 .85rem "Archivo",sans-serif;cursor:pointer;min-height:2.25rem;margin-bottom:.9rem}
+  .lyric-back:hover{border-color:#ff4d4d}
+  .modal-lyric h4{margin:0 0 .15rem;font-size:1.15rem}
+  .modal-lyric .ml-album{color:var(--muted2);font-size:.85rem;margin-bottom:.8rem}
+  .modal-lyric pre{font-family:"Special Elite",monospace;white-space:pre-wrap;word-wrap:break-word;font-size:.94rem;line-height:1.75;color:#e9e2d8;margin:0}
   .hidden{display:none !important}
 
   .poem-num{color:var(--muted2);font-size:.85rem;width:2.1rem;flex:none;text-align:right;font-family:"Special Elite",monospace;padding-top:.1rem}
@@ -193,7 +198,7 @@
   <!-- LIBRARY -->
   <section id="library" aria-label="Music library">
     <div class="sec-head"><h2 class="sec-title">Music Library</h2></div>
-    <p class="sec-note">Every album, EP, and single — the full Echoes. Tap any cover to see its songs, then jump straight to the lyrics in the Scrolls or listen on Bandcamp and Spotify.</p>
+    <p class="sec-note">Every album, EP, and single — the full Echoes. Tap any cover to see its songs and read the lyrics right there, or listen on Bandcamp and Spotify.</p>
     <div class="controls">
       <input class="search" id="search" type="search" placeholder="Search albums, EPs, singles, songs…" aria-label="Search the library" />
       <div class="chips" id="chips" role="group" aria-label="Filter by type"></div>
@@ -306,6 +311,12 @@
   </div>
   <div class="modal-body">
     <div id="modalTracks"></div>
+    <div class="modal-lyric hidden" id="modalLyric">
+      <button class="lyric-back" id="lyricBack" type="button">← Back to tracklist</button>
+      <h4 id="lyricTitle"></h4>
+      <div class="ml-album" id="lyricAlbum"></div>
+      <pre id="lyricText"></pre>
+    </div>
     <div class="modal-actions" id="modalActions"></div>
   </div>
 </dialog>
@@ -433,6 +444,8 @@ function openRelease(r){
   document.getElementById("modalType").textContent=r.type;
   document.getElementById("modalTitle").textContent=r.title;
   document.getElementById("modalMeta").textContent=r.meta;
+  document.getElementById("modalLyric").classList.add("hidden");
+  document.getElementById("modalTracks").classList.remove("hidden");
   var box=document.getElementById("modalTracks");
   if(r.tracks.length){
     box.innerHTML=r.tracks.map(function(t,i){
@@ -440,7 +453,7 @@ function openRelease(r){
       return '<div class="track"><span class="t-num">'+(i+1)+'.</span><span class="t-name">'+esc(t[0])+(t[1]?' <span class="t-feat">('+esc(t[1])+')</span>':'')+'</span>'+(t[2]?'<span class="t-dur">'+esc(t[2])+'</span>':'')+lyr+'</div>';
     }).join("");
     box.querySelectorAll(".t-lyr").forEach(function(btn){
-      btn.addEventListener("click",function(){ modal.close(); openLyric(btn.getAttribute("data-song")); });
+      btn.addEventListener("click",function(){ showLyricInModal(btn.getAttribute("data-song")); });
     });
   } else {
     box.innerHTML='<p style="color:var(--muted);line-height:1.6;margin:.2rem 0">Instrumental — no lyrics in the Scrolls. Listen to the full release on Bandcamp or Spotify.</p>';
@@ -455,6 +468,23 @@ function openRelease(r){
 }
 document.getElementById("modalClose").addEventListener("click",function(){modal.close()});
 modal.addEventListener("click",function(e){ if(e.target===modal) modal.close(); });
+
+/* LYRICS INSIDE THE MODAL — read them without leaving the album */
+function showLyricInModal(songName){
+  var entry=LYRICS[songName];
+  if(!entry) return;
+  document.getElementById("lyricTitle").textContent=songName;
+  document.getElementById("lyricAlbum").textContent="From "+entry.album;
+  document.getElementById("lyricText").textContent=entry.text;
+  document.getElementById("modalTracks").classList.add("hidden");
+  document.getElementById("modalLyric").classList.remove("hidden");
+  modal.querySelector(".modal-body").scrollTop=0;
+}
+document.getElementById("lyricBack").addEventListener("click",function(){
+  document.getElementById("modalLyric").classList.add("hidden");
+  document.getElementById("modalTracks").classList.remove("hidden");
+  modal.querySelector(".modal-body").scrollTop=0;
+});
 
 /* SCROLLS */
 var SCROLL_ORDER=["To the Flames","Kingdom 13","The Descent","State of the Human","Ghost Town","Human After All","Single"];
